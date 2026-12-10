@@ -1,0 +1,59 @@
+# Production overlay. Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Requires TLS certificates in ./certs (fullchain.pem, privkey.pem) and a .env with strong secrets.
+services:
+  db:
+    restart: always
+    ports: !reset []              # database is never published to the host
+  redis:
+    restart: always
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD}", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep PONG"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+  api:
+    restart: always
+    ports: !reset []              # reachable only through nginx
+    environment: &prodenv
+      APP_ENV: production
+      COOKIE_SECURE: "true"
+      CELERY_EAGER: "false"
+      RATE_LIMIT_BACKEND: redis
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      PUBLIC_BASE_URL: https://${DOMAIN:?set DOMAIN}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      ALLOW_OPEN_REGISTRATION: ${ALLOW_OPEN_REGISTRATION:-false}
+      DATABASE_URL: postgresql+psycopg://leadpilot:${POSTGRES_PASSWORD}@db:5432/leadpilot
+      SECRET_KEY: ${SECRET_KEY}
+      CORS_ORIGINS: https://${DOMAIN}
+  worker:                          # Celery worker + beat: discovery jobs, scheduled outreach, freshness and retention sweeps
+    build: ./backend
+    restart: always
+    command: ["celery", "-A", "app.worker.celery_app", "worker", "-B", "-l", "info", "--concurrency", "4"]
+    environment: *prodenv
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+  web:
+    restart: always
+    ports: !reset []
+  nginx:
+    image: nginx:1.27-alpine
+    restart: always
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./infra/nginx/leadpilot.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./infra/nginx/proxy_params:/etc/nginx/proxy_params:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on: [api, web]
+  n8n:                             # optional: docker compose --profile n8n up -d
+    image: n8nio/n8n:latest
+    profiles: ["n8n"]
+    restart: always
+    environment:
+      N8N_HOST: n8n.${DOMAIN}
+      N8N_PROTOCOL: https
+      WEBHOOK_URL: https://n8n.${DOMAIN}/
+    volumes: ["n8ndata:/home/node/.n8n"]
+volumes:
+  n8ndata:
