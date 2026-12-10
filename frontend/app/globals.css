@@ -1,0 +1,9 @@
+@import "@fontsource-variable/hanken-grotesk";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { background: #F3F5F7; color: #1B2733; }
+body { font-family: "Hanken Grotesk Variable", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid #0F7F82; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

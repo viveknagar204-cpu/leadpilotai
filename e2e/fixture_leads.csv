@@ -1,0 +1,8 @@
+Business Name,Website,Phone,Email,Address,City,State,Country,Industry
+TEST FIXTURE Dental One,fixture-dental-one.com,98260 11111,hello@fixture-dental-one.com,12 Example Rd,Indore,Madhya Pradesh,India,Dental Clinics
+TEST FIXTURE Dental One Pvt Ltd,https://www.fixture-dental-one.com/contact,,,,Indore,Madhya Pradesh,India,
+TEST FIXTURE Spice Kitchen,,,,,Bhopal,Madhya Pradesh,India,Restaurants
+TEST FIXTURE Maple Realty,fixture-maple-realty.ca,(416) 555-0199,,,Toronto,Ontario,Canada,Real Estate
+TEST FIXTURE Liberty Machining,fixture-liberty.com,(212) 555-0147,,,California City,CA,USA,Manufacturing
+TEST FIXTURE Broken Row,not a url,12345,bad-email,,Pune,Maharashtra,India,IT Companies
+,orphan.com,,,,Pune,Maharashtra,India,
